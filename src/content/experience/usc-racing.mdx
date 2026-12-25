@@ -25,11 +25,11 @@ sources:
 ---
 import Figure from '../../components/Figure.astro';
 
-USC Racing builds a new internal combustion Formula SAE car every year, and SCR26 is the one I worked on. The rules require a Brake System Plausibility Device: a standalone circuit that cuts power if the throttle and hard braking show up together, or if a pedal sensor fails. FSAE rules require the BSPD to be non-programmable, and we went fully analog.
+USC Racing builds a new internal combustion Formula SAE car every year, and SCR26 is the one I worked on. The team planned to run an electronic throttle, and the rules require those cars to have a Brake System Plausibility Device: a standalone circuit that cuts power if the throttle and hard braking show up together, or if a pedal sensor fails. FSAE rules require the BSPD to be non-programmable, and we went fully analog.
 
 The BSPD was my design, from schematic through layout. Most of the effort went into where the comparator thresholds sit, because the failure modes cut both ways. Too loose and the car doesn't shut down when it should. Too tight and noise causes a false trip that kills the car mid-run. The full walkthrough, with the schematic broken into sections, is on the project page.
 
-The board is 46.7 by 52.8 mm, two layers, 44 nets. I took it through DRC. Because of team changes the board was never ordered, assembled, or brought up.
+The board is 46.7 by 52.8 mm, two layers, 44 nets. I took it through DRC. The electronic throttle never made it onto the car, so the board was never ordered, assembled, or brought up.
 
 ## Harness records
 

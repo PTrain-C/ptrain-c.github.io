@@ -3,9 +3,6 @@
 import VlsiField from './art/VlsiField.astro';
 import ContactButtons from './ContactButtons.astro';
 import { site, href } from '../config';
-import { getExperience } from '../lib/content';
-
-const current = (await getExperience()).find((e) => e.data.current);
 const onContact = /\/contact(\.html)?\/?$/.test(Astro.url.pathname);
 const year = new Date().getFullYear();
 const pages = [
@@ -24,9 +21,8 @@ const pages = [
     {!onContact && <div class="cta">
       <h2 class="display">Let's talk.</h2>
       <p>
-        Hiring for hardware or EE? Analog and digital design, RTL and FPGA, PCB design, IC bring-up,
-        validation and test, embedded systems, or quantum hardware, if it's hands-on with a real chip
-        or board, I want to hear about it. Email is the fastest way to reach me.
+        Hiring for IC design? Analog, mixed-signal, RTL, verification, layout, or FPGA, I want to hear
+        about it. Same goes for quantum hardware and board design. Email is the fastest way to reach me.
       </p>
       <ContactButtons />
     </div>}
@@ -34,11 +30,10 @@ const pages = [
     <div class="bar">
       <p class="status">
         {
-          current ? (
+          site.now ? (
             <>
               <span class="live" aria-hidden="true" />
-              {current.data.role} at {current.data.org}
-              {current.data.end && <> through {current.data.end}</>}
+              {site.now}
             </>
           ) : (
             <>{site.identity}</>

@@ -12,7 +12,6 @@ import { getProjects, getExperience, getCredentials } from '../lib/content';
 const projects = await getProjects();
 const experience = await getExperience();
 const credentials = await getCredentials();
-const current = experience.find((e) => e.data.current);
 
 // Categories shown in the hero's key skills strip (all featured skills are
 // still on the Skills page).
@@ -33,9 +32,9 @@ const focus = [
 
 // Facts pulled straight from the experience entries.
 const facts = [
-  { big: '13', label: 'interns I led defining SWAP-C constraints at Lockheed Martin' },
-  { big: '140+', label: 'participants at Q³ Qompute @ USC in 2025, which I helped organize' },
-  { big: '30', label: 'flight modules in the acceptance campaign I help run at Draper' },
+  { big: '13', label: 'interns I led defining SWaP-C constraints at Lockheed Martin' },
+  { big: '140', label: 'students registered for Q³ Qompute @ USC in 2025, which I helped organize' },
+  { big: '30', label: 'flight modules in the acceptance campaign I worked on at Draper' },
   { big: String(projects.length), label: 'projects, each with my part spelled out' },
 ];
 ---
@@ -46,10 +45,10 @@ const facts = [
     <div class="wrap hero-grid">
       <div class="intro">
         {
-          current && (
-            <a class="status rise" href={href(`/experience/${current.id}`)}>
+          site.now && (
+            <a class="status rise" href={href('/coursework')}>
               <span class="live" aria-hidden="true" />
-              Now: {current.data.role} at {current.data.org}
+              Now: {site.now}
             </a>
           )
         }
@@ -61,14 +60,14 @@ const facts = [
           </span>
         </p>
         <p class="bio rise" style="--d:3">
-          This past summer I was at Lockheed Martin, writing and verifying requirements for the Aegis
-          Combat System. This fall I took a semester off from classes to work at Draper. I help run
-          acceptance testing on flight hardware for a spaceflight program, and I bring up an analog LDO
-          on the bench alongside the IC design team. Before that, I designed an all-analog safety
+          In summer 2026 I was at Lockheed Martin, writing and verifying requirements for the Aegis
+          Combat System. That fall I took a semester off from classes to work at Draper, where I brought
+          up test boards for an analog LDO alongside the IC design team and ran acceptance testing on
+          flight hardware for a spaceflight program. Before that, I designed an all-analog safety
           interlock board for USC Racing and built a notch filter from the transfer function up. Right
           now I’m building a <a href={href('/projects/qrng')}>quantum random number generator</a> in
           SystemVerilog on an FPGA. I’ve seen how requirements get written and how hardware gets
-          proven. What I want next is to design it.
+          proven. What I want next is to design it, down to the chip.
         </p>
         <div class="ctas rise" style="--d:4">
           <a class="btn gold" href={href('/projects')}>See projects</a>

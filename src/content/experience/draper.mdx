@@ -5,15 +5,16 @@ unit: Space Systems
 location: Cambridge, MA
 start: Sep 2026
 end: Dec 2026
-current: true
 order: 1
-summary: Bench bring-up of an analog LDO alongside the IC design team, and acceptance testing on flight hardware for a spaceflight program.
+summary: Brought up test boards for an analog LDO alongside the IC design team, and ran acceptance testing on flight hardware for a spaceflight program.
 highlights:
-  - "Bringing up a later-iteration analog LDO on the bench alongside the analog IC design team: powered checks, automated line and load transient runs on Source Measure Units, and an early look into thermal issues the team flagged. Results feed the next design iteration"
-  - "Running the full acceptance flow on flight modules for a spaceflight program (30 units across 9 batches; I run batch 5 onward): performance, random vibration, thermal cycling, voltage and charge/discharge checks, and post-processing"
-  - Root-cause unexpected test results to setup vs hardware; process test data in MATLAB and build plots in Excel that go to the customer, program management, and mission assurance
-  - Handle delicate flight hardware under flight hardware procedures
-skills: [analog-ic-bring-up, acceptance-testing, environmental-test, smu, test-scripts, test-data-processing, charge-discharge, flight-hardware, matlab, excel]
+  - Brought up test boards for a later-iteration analog LDO alongside the analog IC design team, with resistance and powered checks against the test plan, and wrote up what passed and what didn't
+  - Ran line, load, and falling-gate transient tests on the LDO, including parts that had been through radiation exposure, and plotted the results for sponsor updates
+  - Helped trace bad readings in temperature testing to electrical noise and the measurement setup, and proposed 4-wire sensing and longer averaging
+  - "Ran acceptance testing on flight modules for a spaceflight program: performance, random vibration, thermal cycling, and voltage and charge/discharge checks"
+  - Processed test data in MATLAB and built plots in Excel that went to the customer, program management, and mission assurance
+  - Owned the test cables for an IC socket board (cable diagram, part list, connector choices) and sat in on the board's schematic and layout reviews
+skills: [analog-ic-bring-up, acceptance-testing, environmental-test, smu, oscilloscope, test-scripts, test-data-processing, charge-discharge, flight-hardware, harness-docs, matlab, excel]
 theme: space
 logo: img/logos/draper.png
 rail: top
@@ -21,17 +22,21 @@ rail: top
 import Chain from '../../components/content/Chain.astro';
 import ThermalProfile from '../../components/content/ThermalProfile.astro';
 
-{/* Keep this generic: no program specifics beyond "a spaceflight program" and "flight hardware". Draper specifics are FOUO: only what is written on this page may be published. No hard numbers, design details, or parts. The scope of the work is fine. */}
+{/* Keep this generic: no program specifics beyond "a spaceflight program" and "flight hardware". Draper specifics are FOUO: only what is written on this page may be published. No program or board names, test voltages, board counts, instrument models, or part numbers. The scope of the work is fine. This role is over, so keep it in past tense. */}
 
-I took this semester off from classes on purpose. A normal school schedule wasn't going to give me hands-on hardware time, and Draper would. I'm on the Microelectronics Integration & Test team in the Space Systems business area, and I work on two things.
+I took fall 2026 off from classes on purpose. A normal school schedule wasn't going to give me hands-on hardware time, and Draper would. I was on the Microelectronics Integration & Test team in the Space Systems business area.
 
-## Analog LDO bring-up
+## Analog LDO bring-up and test
 
-This one came in October and it's the work I most want to be doing. Before an analog linear regulator (an LDO) gets integrated into the larger board, it gets tested on its own. I bring it up on the bench alongside the IC design team, looking at how the output responds to line transients and load transients, using Source Measure Units to drive and measure.
+This started in October, and it's the work I most wanted to be doing. Before an analog linear regulator (an LDO) goes into the larger board, it gets tested on its own. These parts were a later iteration of the design, and the results feed the next one.
+
+I brought up the test boards first. Every board got resistance checks, then powered checks, all compared to the expected values in the test plan. Some passed clean. Some didn't, so I wrote up what was off on each one and posted a summary for the team. After that came transient tests, where you step the input voltage or the load and see how the output responds. I ran those on parts that had been through radiation exposure too, and the plots went into sponsor updates.
+
+The problem I learned the most from was in temperature testing, where some readings kept dropping. The team suspected electrical noise from the chamber. I went through the Source Measure Unit settings and the test script and found we were sensing voltage at the instrument instead of at the part, with a short measurement window. That lets lead drop and noise into the reading. A lab engineer and I proposed 4-wire sensing and longer averaging, and another engineer took the test from there.
 
 ## Flight hardware acceptance testing
 
-The other half is acceptance testing on 30 identical flight modules across 9 batches of 4 to 6 for a spaceflight program. I run batch 5 onward, including post-processing. The hardware design and the test plan were done before I got here. I help run it, and it's the same routine every batch.
+The other half was acceptance testing for a spaceflight program, on a campaign of 30 flight modules. I came in at batch 5 and worked through batch 7, and I did the charge plots for the qualification batch's data package. The routine is the same every batch.
 
 <Chain
   label="What goes into accepting a batch"
@@ -45,4 +50,8 @@ The other half is acceptance testing on 30 identical flight modules across 9 bat
 
 <ThermalProfile />
 
-Because the routine is the same each time, a result that looks wrong stands out. During one vibration test the script aborted. I plotted the data in MATLAB and showed the cause was a bad reading, not a bad unit, and presented that to the review board. That kind of setup-versus-hardware call comes up regularly.
+When everything runs the same way each time, a result that looks wrong stands out. During one vibration test the script aborted. I plotted the data in MATLAB and showed the cause was a bad reading, not a bad unit, and presented that to the review board. Another time the charge times in a data package looked off. A PC had shut down mid-test and split one run across two folders, so I rebuilt the start and end times from the raw files and redid the plots. That kind of setup-versus-hardware call came up a lot.
+
+## Test cables for a socket board
+
+In my last month I owned the test cables for a board that holds an IC in a socket so parts can be swapped. I worked out the cable diagram and the part list, and went through the connector choices with the lead engineer. I sat in on the schematic and layout reviews for the board too.

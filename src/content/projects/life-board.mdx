@@ -1,0 +1,52 @@
+---
+title: Life board
+fullName: A live to-do list and flow chart for everything I have going on
+summary: A private board for a side monitor and a phone. It ranks what to do now, shows what's blocked and why, and lets me try a what-if on a plan before anything happens.
+period: Dec 2026 to now
+order: 6
+status: draft
+theme: board
+hero: scene
+rail: right
+art: compare
+team: solo
+mine:
+  - The requirements, including what it should never do, settled before any code
+  - Deciding what Claude can write directly and what has to wait for my okay
+  - Testing it on my own tasks
+others:
+  - part: All of the code and automated tests
+    by: Claude Code (AI assistant), at my direction
+outcome: Live on the web and in use. The Android app installs on a phone but isn't connected to the live board yet.
+skills: [requirements, technical-docs, pitching]
+sources:
+  - label: Life board repo README and build plan (private repo)
+---
+
+{/*
+  RULES (firm): Peter did not write this code, so never say he did. No screenshots of the real board and no link to it: it holds private plans.
+*/}
+
+## What it is
+
+I had recruiting, classes, and projects all going at once, and a plain to-do list doesn't show which thing is holding up the others. Life board does. It sits on a side monitor with a ranked list on the left and a flow chart on the rest, so I can see what's next without opening anything.
+
+## The rules I cared about
+
+- What I say goes straight on the board. What Claude works out by itself, like something from an email, waits in an inbox until I accept it.
+- No notifications. No streaks or overdue counts either.
+- Every change is logged and can be undone.
+- A deadline reaches back through whatever it depends on. If something due Tuesday is waiting on another task, that task counts as due Tuesday too.
+
+## Paths and what-if
+
+Some decisions have a few possible routes. I can put them side by side, mark something as if it already happened, and see which routes close. Nothing is saved unless I apply it.
+
+## How it's put together
+
+| Piece | What it does |
+| --- | --- |
+| Cloudflare Worker with SQLite storage | Holds everything and sends each change to every open screen |
+| React web app | The wall view, the full map, paths, and the inbox |
+| MCP server | Nine tools that let Claude read and update the board from a normal chat |
+| Kotlin Android app | The Now list, quick add, and home screen widgets, with changes queued while offline |

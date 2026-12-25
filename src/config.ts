@@ -5,7 +5,10 @@ export const site = {
   name: 'Peter Connolly',
   initials: 'PC',
   identity:
-    'Electrical engineer working toward analog and board-level design. Requirements at Lockheed Martin, flight hardware test at Draper.',
+    'Electrical engineering student working toward analog and mixed-signal IC design. Requirements at Lockheed Martin, LDO bring-up and flight hardware test at Draper.',
+  // The "Now" line on Home, Contact, and the footer. Change it here only.
+  // Set to null to hide it.
+  now: 'At USC for spring 2027' as string | null,
   // File in /public. Currently the LinkedIn photo; swap in a new one any time.
   headshot: 'headshot.webp' as string | null,
 };
