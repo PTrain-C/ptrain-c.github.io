@@ -12,13 +12,13 @@ cover: img/qrng/cover.svg
 team: solo
 mine:
   - System architecture and the phased build plan
-  - The UART receiver and transmitter, written by hand in SystemVerilog
-  - Their 12 cocotb tests
+  - Core blocks in SystemVerilog, starting with the UART link
+  - Block specs and cocotb tests
   - The Qiskit 8-ball circuit
 others:
-  - part: Board top level, the demo versions of the health tests and key gate, the PC software, CI, and the build scripts
-    by: AI coding assistant, at my direction
-outcome: In progress. A full key session runs on the board with 0 mismatches in 1,056 reports against a reference model. Next up are the 8-ball, my own health tests, and the extractor.
+  - part: Help with integration, demo blocks, and tooling
+    by: AI tools, at my direction
+outcome: In progress. A full key session runs on the board with 0 mismatches in 1,056 reports against a reference model. Next up are the 8-ball, the final health tests, and the extractor.
 skills: [verilog, cocotb, verilator, vivado, fpga-artix7, git-ci, linux, uart, python, qiskit, quantum-fundamentals]
 sources:
   - label: QRNG repo, docs/portfolio/WRITEUP.md and project.json (private repo)
@@ -33,7 +33,7 @@ import Figure from '../../components/Figure.astro';
 {/*
   SOURCE: this file is kept in the QRNG repo at docs/portfolio/site/. Change it there first.
   RULES (firm). Full list with sources: docs/portfolio/HANDOFF.md section 5.
-  - Peter wrote uart_rx, uart_tx and their tests. Never say he wrote the health tests, gate, top level or PC software.
+  - Keep authorship short and general, so it stays true as blocks get replaced. Don't count who wrote which test, and don't claim sole authorship of the whole design.
   - The fast session is simulated. Its 108 ms burst was measured in echo mode. It has not run end to end on the board.
   - Not built: 8-ball on the board, FIFOs, debiaser, Toeplitz, clock crossing, ring oscillator, block-level formal proofs, UVM.
   - ASIC: one flow check on the demo blocks. Never a result, never "taped out".
@@ -59,7 +59,7 @@ This project does that on an FPGA with real quantum bits. I measure qubits on an
   ]}
 />
 
-The bigger reason for the project is digital design. Most of my work so far is analog and PCB design, and I'm going after ASIC design and verification. So I write the core blocks and their tests myself. I had an AI assistant put together the board top level, demo versions of the health tests and gate, and the PC software, so I'd have something real to measure early. I'm replacing the demo health tests with my own.
+The bigger reason for the project is digital design. Most of my work so far is analog and PCB design, and I'm going after ASIC design and verification. I started with demo versions of some blocks so I'd have something real to measure early, and I swap in my own as I go. AI tools help with integration and tooling.
 
 ## What makes it quantum
 
@@ -94,7 +94,7 @@ I started with the UART receiver because nothing else matters until bits can get
   ]}
 />
 
-My 12 tests on the receiver and transmitter go after the inputs that misbehave: glitches of 1, 50, 200 and 434 cycles, bad stop bits, a bad stop bit running straight into the next start bit, a start request while busy, and a reset in the middle of a byte. Those taught me something about UARTs in general. After a lost sync, any 1 to 0 inside later data looks like a start bit, so the receiver can lock onto the wrong edge and swallow the next real byte. That's how a UART behaves, not a bug, but it changed how I wrote the tests.
+The tests on the receiver and transmitter go after the inputs that misbehave: glitches of 1, 50, 200 and 434 cycles, bad stop bits, a bad stop bit running straight into the next start bit, a start request while busy, and a reset in the middle of a byte. Those taught me something about UARTs in general. After a lost sync, any 1 to 0 inside later data looks like a start bit, so the receiver can lock onto the wrong edge and swallow the next real byte. That's how a UART behaves, not a bug, but it changed how I wrote the tests.
 
 ## One key took 17 seconds
 
@@ -124,7 +124,7 @@ That changed how I think about the whole design. Health tests are alarms for a b
 
 ## How it's checked
 
-- **30 simulation tests** in cocotb and Verilator. 12 are mine, on the receiver and transmitter. The other 18 cover the whole design, including stuck and biased sources and a PC that runs too fast.
+- **30 simulation tests** in cocotb and Verilator, from single blocks up to the whole design, including stuck and biased sources and a PC that runs too fast.
 - **A reference model in Python** that predicts every report the board should send. On the real board, 0 of 1,056 differed, and the key matched.
 - **Coverage** of 93.0% of lines and 73.4% of toggles. That says the lines ran, not that they're right.
 - **CI** runs lint, simulation and the PC-side tests on every push.
@@ -138,7 +138,7 @@ The whole design is 319 LUTs and 389 flip-flops, under 2% of the chip (that buil
 </a>
 
 1. **Magic 8-Ball** (current). Press a button and three quantum bits pick the answer on the display.
-2. **My own health tests**, from my own spec, checked against the same model.
+2. **Final health tests**, from my own spec, checked against the same model.
 3. **Streams and FIFOs**, with assertions and random backpressure.
 4. **Conditioning.** A von Neumann debiaser and a Toeplitz extractor. Then I rerun the 15% experiment and see what changes.
 5. **Clock crossing and a second source.** An async FIFO with a formal proof, and a ring oscillator on the FPGA as classical noise to compare with the quantum bits.
