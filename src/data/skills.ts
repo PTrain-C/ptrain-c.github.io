@@ -79,7 +79,7 @@ export const categories: SkillCategory[] = [
     skills: [
       { id: 'doors', name: 'IBM DOORS/Jazz', featured: true },
       { id: 'requirements', name: 'Requirements management' },
-      { id: 'swap-c', name: 'SWAP-C analysis' },
+      { id: 'swap-c', name: 'SWaP-C analysis' },
       { id: 'matlab-sim', name: 'MATLAB simulation testing' },
       { id: 'mil-std-681f', name: 'MIL-STD-681F' },
       { id: 'harness-docs', name: 'Wire harness documentation' },

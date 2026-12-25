@@ -20,7 +20,7 @@ HIDE_DRAFTS=true npm run build   # leave out anything marked status: draft
 | Experience (one file each) | `src/content/experience/*.mdx` |
 | Credentials | `src/content/credentials/*.md` |
 | Skill categories (and which are "key skills" on Home) | `src/data/skills.ts` |
-| Interests | `src/config.ts` |
+| Interests, and the "Now" line | `src/config.ts` |
 | Coursework | `src/data/coursework.ts` |
 | Home bio | `src/pages/index.astro` |
 | Images shown on the site | `public/img/<project>/` |
@@ -68,7 +68,6 @@ Set `hubspotPortalId` in `src/config.ts` to turn on the HubSpot tracking code. L
 - [ ] Circuit Sensei and Poke the Poker demo screenshots
 - [ ] Food For Thought photos
 - [ ] Poke the Poker: confirm the split with Christopher
-- [ ] BSPD: a line on the layout choices
 - [ ] QRNG: update `src/content/projects/qrng.mdx` as blocks land (source of truth is the Current status section of the QRNG repo README)
 
 ## Contact form

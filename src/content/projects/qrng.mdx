@@ -1,7 +1,7 @@
 ---
 title: QRNG
-fullName: Quantum random number generator on an FPGA
-summary: A hardware random number pipeline in progress. Bits will come from qubits measured on IBM Quantum hardware and a ring oscillator on the FPGA; the Basys 3 then health-tests them, removes bias, and runs a Toeplitz extractor. A quantum Magic 8-Ball is the demo.
+fullName: Testing quantum random bits on an FPGA
+summary: Random bits measured on an IBM quantum computer go into a Basys 3 FPGA. The board tests every byte and releases a 256-bit key only if the source passes. It runs on the board today, and the conditioning stages are next.
 period: Sep 2026 to now
 order: 1.5
 status: published
@@ -12,17 +12,18 @@ cover: img/qrng/cover.svg
 team: solo
 mine:
   - System architecture and the phased build plan
-  - All RTL, written by hand in SystemVerilog (so far the UART receiver)
-  - All testbenches (so far 7 cocotb tests on the UART receiver)
-  - The Qiskit 8-ball circuit (in progress)
+  - Core blocks in SystemVerilog, starting with the UART link
+  - Block specs and cocotb tests
+  - The Qiskit 8-ball circuit
 others:
-  - part: Toolchain installs, the CI workflow, and the Vivado build scripts
-    by: Claude Code (AI assistant), at my direction
-outcome: In progress. The UART receiver is written and passes all 7 of its tests in CI, and the Qiskit side is underway.
+  - part: Help with integration, demo blocks, and tooling
+    by: AI tools, at my direction
+outcome: In progress. A full key session runs on the board with 0 mismatches in 1,056 reports against a reference model. Next up are the 8-ball, the final health tests, and the extractor.
 skills: [verilog, cocotb, verilator, vivado, fpga-artix7, git-ci, linux, uart, python, qiskit, quantum-fundamentals]
 sources:
-  - label: QRNG repo README, current status section (private repo)
-  - label: qrng-rtl-roadmap.md, the project spec
+  - label: QRNG repo, docs/portfolio/WRITEUP.md and project.json (private repo)
+  - label: docs/key_mode_demo.md, the board runs
+  - label: docs/EFFICIENCY.md and docs/measurements, the link timing
   - label: docs/uart_rx_spec.md and docs/uart_tx_spec.md
 ---
 import Chain from '../../components/content/Chain.astro';
@@ -30,18 +31,35 @@ import Stats from '../../components/content/Stats.astro';
 import Figure from '../../components/Figure.astro';
 
 {/*
-  RULES (firm), until the QRNG README says otherwise:
-  - Never claim a run on IBM Quantum hardware, a full Vivado build, or anything running on the board.
+  SOURCE: this file is kept in the QRNG repo at docs/portfolio/site/. Change it there first.
+  RULES (firm). Full list with sources: docs/portfolio/HANDOFF.md section 5.
+  - Keep authorship short and general, so it stays true as blocks get replaced. Don't count who wrote which test, and don't claim sole authorship of the whole design.
+  - The fast session is simulated. Its 108 ms burst was measured in echo mode. It has not run end to end on the board.
+  - Not built: 8-ball on the board, FIFOs, debiaser, Toeplitz, clock crossing, ring oscillator, block-level formal proofs, UVM.
+  - ASIC: one flow check on the demo blocks. Never a result, never "taped out".
   - Aer simulator output is pseudorandom. Never call it quantum entropy.
-  - ASIC flow means OpenLane on SKY130. Never "taped out".
-  - Only blocks marked done in the QRNG README go under "What's done".
+  - Not a secure key generator.
 */}
 
 ## What it is
 
-This is a random number generator I'm building from the qubit up. The random bits will come from two places: qubits measured on IBM Quantum hardware, and a ring oscillator running on the FPGA itself. Both streams will go into a Digilent Basys 3 (Artix-7), where hardware I'm writing checks that the source hasn't failed, strips out bias, and compresses the bits into output that is very close to uniform. That's the same basic structure commercial QRNGs use. The output will go two places: back to my laptop over UART so I can run statistical tests on it, and into a Magic 8-Ball on the board's 7-segment display, which is the demo.
+Random number hardware can fail without looking broken. A stuck wire or a drifting qubit still puts out bits, and anything that trusts them ends up with weak keys. So the NIST standard for entropy sources (SP 800-90B) asks for health tests on every sample, all the time.
 
-The bigger reason for the project is digital design. Most of my work so far is analog and PCB design, and the silicon internships I'm going after (ASIC design and verification) ask for RTL, testbenches, assertions, clock domain crossing, synthesis, and timing. Every block in this pipeline was picked to cover one of those. The quantum part is what makes it more than another generic CPU core.
+This project does that on an FPGA with real quantum bits. I measure qubits on an IBM quantum computer, save the results, and stream them to a Digilent Basys 3 (Artix-7). The board tests every byte. If the source passes, the board releases a 256-bit key. If either test fails, it locks and stays locked until someone presses reset.
+
+<a href="/img/qrng/web-system.svg" target="_blank" rel="noopener" style="text-decoration:none" aria-label="Open the system diagram full size">
+<Figure src="img/qrng/web-system.svg" ratio="860 / 540" fit="contain" caption="The system today. Blue is the path of the random bits and the key." alt="Block diagram. Qubits measured on IBM hardware are saved as pools on a PC and sent over UART to a Basys 3. Two health tests feed a key gate that decides whether 32 bytes are stored and released as a key. A reference model on the PC checks every report the board sends back; 0 of 1056 differ." />
+</a>
+
+<Stats
+  items={[
+    { big: '0', label: 'mismatches in 1,056 board reports, checked against a reference model' },
+    { big: '5th', label: 'identical byte in a row trips the alarm and locks the board' },
+    { big: '100 MHz', label: 'timing met with 3.4 ns of slack (build of Dec 7, 2026)' },
+  ]}
+/>
+
+The bigger reason for the project is digital design. Most of my work so far is analog and PCB design, and I'm going after ASIC design and verification. I started with demo versions of some blocks so I'd have something real to measure early, and I swap in my own as I go. AI tools help with integration and tooling.
 
 ## What makes it quantum
 
@@ -51,103 +69,91 @@ $$
 H|0\rangle = \frac{1}{\sqrt{2}}\big(|0\rangle + |1\rangle\big)
 $$
 
-When it's measured, each outcome shows up with probability equal to its amplitude squared (the Born rule):
+When it's measured, each outcome shows up with probability equal to its amplitude squared (the Born rule), so $P(0) = P(1) = \tfrac{1}{2}$. In the standard picture, nothing about the qubit before the measurement decides which one you get.
 
-$$
-P(0) = P(1) = \left|\tfrac{1}{\sqrt{2}}\right|^2 = \tfrac{1}{2}
-$$
+Real hardware isn't ideal. I've collected two sets of a million bits each from `ibm_fez`, and one of the 100 qubits reads 1 more than 70% of the time. Run through NIST's assessment tool, the two sets came out at 0.827 and 0.863 bits of min-entropy per bit. Good bits, but not perfect ones, and that's the reason the FPGA side exists.
 
-Nothing about the qubit before the measurement decides which one you get. There's no hidden value we just can't see; the result doesn't exist until it's measured. Put a Hadamard on each of three qubits and you get eight outcomes that are all equally likely, which is exactly one Magic 8-Ball answer:
+The randomness is made at the measurement and nowhere else. Everything after that moves, checks, or blocks bits.
 
-$$
-H^{\otimes 3}|000\rangle = \frac{1}{\sqrt{8}}\sum_{x=0}^{7}|x\rangle
-$$
+## The receiver
 
-Real hardware isn't ideal, though. Readout errors and relaxation (a qubit in $|1\rangle$ decaying back to $|0\rangle$) push the bits away from 50/50, and that's the reason the FPGA side needs health tests and an extractor at all. A couple of rules I'm sticking to:
+I started with the UART receiver because nothing else matters until bits can get onto the chip. I wrote out the spec first (ports, timing, every state and what it does), then the RTL by hand.
 
-- Qiskit's Aer simulator is pseudorandom. It's useful for checking the circuit, but its output gets labeled that way and never counts as quantum entropy.
-- IBM's free plan only gives a limited amount of runtime a month, so the bits get collected in batches, saved to files, and replayed to the board over UART instead of pulled live for every question.
-
-The ring oscillator is the classical comparison. An odd number of inverters in a loop never settles, and thermal noise makes its timing jitter, so sampling it gives physical randomness that isn't quantum. Running both sources through the same processing and comparing them is the experiment at the end.
-
-## The FPGA pipeline
-
-<Figure src="img/qrng/pipeline.svg" ratio="800 / 520" fit="contain" caption="The planned pipeline. The solid block is built and tested, dashed blocks are in progress, and faint blocks are planned." alt="Block diagram: IBM qubits and a ring oscillator feed a UART receiver and synchronizer, then an async FIFO, source arbiter, health tests, von Neumann debiaser and Toeplitz extractor, which drive an 8-ball display and a UART transmitter. A CSR block sets the health test limits." />
-
-Every block passes data to the next one over a valid/ready handshake, the same style as AXI-Stream. Click through the blocks:
+<a href="/img/qrng/uart-rx.svg" target="_blank" rel="noopener" style="text-decoration:none" aria-label="Open the receiver diagram full size">
+<Figure src="img/qrng/uart-rx.svg" ratio="860 / 478" fit="contain" caption="The receiver and one byte (0xA5) on the wire. Arrows mark where each bit is sampled." alt="Block diagram of the UART receiver with its synchronizer, state machine and counters, above a timing diagram showing each bit sampled at its centre, 434 clocks after the start edge and then every 868 clocks." />
+</a>
 
 <Chain
-  label="Raw bits in, clean bits out"
+  loop
+  label="Click through the state machine"
   steps={[
-    { tag: 'UART RX', title: 'Get the bits on chip', text: 'The host script sends the saved quantum bits over the Basys 3 USB-UART bridge at 115200 baud, which is 868 clock cycles per bit at 100 MHz. This is the one block that is built so far.' },
-    { tag: 'CDC', title: 'Cross clocks, pick a source', text: 'Intake runs on one clock and processing on another, both made by the MMCM. An async FIFO with Gray-coded pointers moves data between them, single bits go through 2-flop synchronizers, and resets assert right away but release in sync with the clock. A round robin arbiter then picks between the quantum stream and the ring oscillator, or locks to one through a control register.' },
-    { tag: 'RCT, APT', title: 'Health tests', text: 'From NIST SP 800-90B section 4.4. The Repetition Count Test raises an alarm when one value repeats too many times in a row. The Adaptive Proportion Test counts how often the first sample of a window shows up in that window. Either alarm blocks the output.' },
-    { tag: 'Clean up', title: 'Debias and extract', text: 'The von Neumann debiaser takes bits in pairs: 01 gives 0, 10 gives 1, and 00 and 11 are thrown out. Output comes out at an uneven rate, so backpressure on the handshake has to be right. The Toeplitz extractor then compresses n raw bits into m bits that are close to uniform with one matrix multiply over GF(2).' },
-    { tag: 'Out', title: 'Answer and log', text: 'Three output bits pick one of eight answers on the 7-segment display when the button is pressed. The rest stream back to the laptop for statistical testing.' },
+    { tag: 'IDLE', title: 'Wait for a start bit', text: 'rx comes from off the chip and has no relation to the clock, so it goes through a two-flop synchronizer first. IDLE then waits for a falling edge, not just a low level. After a bad stop bit the line can still be low, and a level check would start a garbage byte right away.' },
+    { tag: 'START', title: 'Check it is real', text: 'Wait half a bit (434 cycles) and check rx is still low. If it went back high, it was a glitch, so go back to IDLE.' },
+    { tag: 'DATA', title: 'Read eight bits', text: 'Sample rx every 868 cycles, which lands in the middle of each bit, least significant bit first.' },
+    { tag: 'STOP', title: 'Check the stop bit', text: 'If the stop bit is 1, pulse valid for one cycle. If it is 0, pulse framing_err and throw the byte away, so a corrupted byte never gets passed on.' },
   ]}
 />
 
-The Toeplitz extractor is the one I'm most interested in. It computes
+The tests on the receiver and transmitter go after the inputs that misbehave: glitches of 1, 50, 200 and 434 cycles, bad stop bits, a bad stop bit running straight into the next start bit, a start request while busy, and a reset in the middle of a byte. Those taught me something about UARTs in general. After a lost sync, any 1 to 0 inside later data looks like a start bit, so the receiver can lock onto the wrong edge and swallow the next real byte. That's how a UART behaves, not a bug, but it changed how I wrote the tests.
+
+## One key took 17 seconds
+
+The first version of the link was cautious. The PC sent one byte, waited for a report from the board, checked it, and sent the next. A key took 16.9 seconds, though the bytes themselves needed less than one.
+
+Measuring a single round trip explained it: 16.0 ms. The USB serial chip holds short packets for up to 16 ms before passing them to the PC, and 1,056 round trips at 16 ms is 16.9 seconds. Faster logic on the board would have changed nothing.
+
+<a href="/img/qrng/web-session.svg" target="_blank" rel="noopener" style="text-decoration:none" aria-label="Open the timing diagram full size">
+<Figure src="img/qrng/web-session.svg" ratio="860 / 372" fit="contain" caption="Before and after. The burst was measured on the board in echo mode. The full fast session has passed simulation and hasn't run on the board yet." alt="Timing diagram. Before: each byte waits for a 16 millisecond USB round trip, 16.9 seconds in total. After: one burst with one check byte per sample, about 0.11 seconds projected." />
+</a>
+
+The redesign sends everything in one burst. For each byte, the board answers with one check byte, a CRC chained over the report it would have sent, so the PC can still compare the board to its model at every step.
+
+One detail nearly broke it. The USB chip runs at 115,385 baud and the board at 115,207. That's 0.15% apart, but when the board has to answer every byte with no gaps, it slowly falls behind. A 1,059-byte burst lost exactly one byte in 10 out of 10 tries. Adding a second stop bit on the PC side gives the board time to finish each reply, and the loss went to 0 in 10 tries.
+
+## A 15% bias got through
+
+A completely stuck source was easy: the board locked at the fifth identical byte. Then one value was forced into the stream 15% of the time, where a fair source would show it about 0.4% of the time. In three of six runs, the board still released a key.
+
+<a href="/img/qrng/health-apt.svg" target="_blank" rel="noopener" style="text-decoration:none" aria-label="Open the health test diagram full size">
+<Figure src="img/qrng/health-apt.svg" ratio="860 / 420" fit="contain" caption="The Adaptive Proportion Test (demo version). It stores the first byte of each 512-byte window and counts how often it comes back." alt="Block diagram of the Adaptive Proportion Test. The first byte of each window is stored, later bytes are compared with it, and an alarm is raised when the count reaches 20." />
+</a>
+
+The logic was right. The model agreed with every report. The test itself only counts whichever value happens to start each window, so if the window opens on something else, the bias goes by unseen. With two full windows in a session, that's a miss about 72% of the time.
+
+That changed how I think about the whole design. Health tests are alarms for a broken source, not proof of a good one. Fixing mild bias is the job of the next stage, which compresses many weak bits into fewer strong ones. And that only works if it's sized from an honest measurement of the source, because if the estimate is too high, the output is weak and looks perfect.
+
+## How it's checked
+
+- **30 simulation tests** in cocotb and Verilator, from single blocks up to the whole design, including stuck and biased sources and a PC that runs too fast.
+- **A reference model in Python** that predicts every report the board should send. On the real board, 0 of 1,056 differed, and the key matched.
+- **Coverage** of 93.0% of lines and 73.4% of toggles. That says the lines ran, not that they're right.
+- **CI** runs lint, simulation and the PC-side tests on every push.
+
+The whole design is 319 LUTs and 389 flip-flops, under 2% of the chip (that build is from before the fast session was added).
+
+## Where it's going
+
+<a href="/img/qrng/system-planned.svg" target="_blank" rel="noopener" style="text-decoration:none" aria-label="Open the planned system diagram full size">
+<Figure src="img/qrng/system-planned.svg" ratio="1200 / 650" fit="contain" caption="The plan. Dashed blocks aren't built yet. Click to open it full size." alt="Planned system. A second clock domain behind asynchronous FIFOs, a ring oscillator as a live source, rewritten health tests, a von Neumann debiaser, a synchronous FIFO and a Toeplitz extractor are added to today's design." />
+</a>
+
+1. **Magic 8-Ball** (current). Press a button and three quantum bits pick the answer on the display.
+2. **Final health tests**, from my own spec, checked against the same model.
+3. **Streams and FIFOs**, with assertions and random backpressure.
+4. **Conditioning.** A von Neumann debiaser and a Toeplitz extractor. Then I rerun the 15% experiment and see what changes.
+5. **Clock crossing and a second source.** An async FIFO with a formal proof, and a ring oscillator on the FPGA as classical noise to compare with the quantum bits.
+6. **Implementation.** Vivado timing and area, and an ASIC flow on SKY130. That's a flow, not a tapeout.
+
+The extractor is the one I'm most interested in. It computes
 
 $$
 y = T\,x \pmod 2, \qquad T_{i,j} = s_{\,i-j+n-1}
 $$
 
-where $x$ is $n$ raw bits, $y$ is $m$ output bits with $m < n$, and every diagonal of the $m \times n$ matrix $T$ is constant. Each output bit is just the XOR of some of the input bits. Since the diagonals are constant, the whole matrix comes from $n + m - 1$ seed bits instead of $mn$, so the hardware only has to hold a shift register, not a full matrix. I'll build a serial version first, then a pipelined one, and compare area against throughput.
+where $x$ is $n$ raw bits and $y$ is $m$ output bits, with $m < n$. Every diagonal of $T$ is constant, so the whole matrix comes from $n + m - 1$ seed bits, and the hardware only needs a shift register instead of a full matrix.
 
-A control and status register block on an AXI4-Lite subset ties it together. It holds the source select, the health test limits, alarm and sample counters, and the extractor seed.
+## What it isn't
 
-**Verification.** The plan for every block: self-checking cocotb tests on Verilator, with Python reference models and scoreboards. On top of that: random backpressure on every handshake, SystemVerilog assertions, formal proofs in SymbiYosys on the FIFO and arbiter, functional and code coverage, and one full UVM environment. Lint already runs with zero warnings allowed.
-
-**Implementation.** Planned: on the FPGA side, XDC constraints (with the two clocks declared asynchronous), timing closure in Vivado, reports on Fmax, utilization, and worst slack, and debugging with Vivado's ILA over JTAG. Then the health tests, debiaser, and extractor will go through OpenLane 2 on SKY130 for synthesis, static timing, and place and route reports. That's an ASIC flow, not a tapeout, and the ring oscillator stays out since it isn't portable.
-
-## What's done
-
-<Stats
-  items={[
-    { big: '7 / 7', label: 'cocotb tests passing on the UART receiver' },
-    { big: '868', label: 'clock cycles per bit at 115200 baud' },
-    { big: '434 / 435', label: 'cycles: longest glitch rejected, shortest pulse accepted' },
-  ]}
-/>
-
-I started with the UART receiver because nothing else matters until bits can get onto the chip. I wrote out the spec first (ports, timing, every state and what it does), then the RTL by hand.
-
-<Chain
-  loop
-  label="UART receiver state machine"
-  steps={[
-    { tag: 'IDLE', title: 'Wait for a start bit', text: 'rx comes from off the chip and has no relation to the clock, so it goes through a two-flop synchronizer first. IDLE then waits for a falling edge, not just a low level. After a bad stop bit the line can still be low, and a level check would start a garbage byte right away.' },
-    { tag: 'START', title: 'Check it is real', text: 'Wait half a bit (434 cycles) and check rx is still low. If it went back high, it was a glitch, so go back to IDLE.' },
-    { tag: 'DATA', title: 'Read eight bits', text: 'Sample rx every 868 cycles, which lands in the middle of each bit, least significant bit first. One counter is shared across states because they never overlap.' },
-    { tag: 'STOP', title: 'Check the stop bit', text: 'If the stop bit is 1, pulse valid for one cycle. If it is 0, pulse framing_err and throw the byte away, so a corrupted byte never gets passed down the pipeline.' },
-  ]}
-/>
-
-The tests cover:
-
-- One byte, then six bytes back to back with no idle gap between them. `valid` pulses once per byte, 86.8 µs apart.
-- A bad stop bit gives exactly one `framing_err` pulse and no `valid`, and the next byte is received normally.
-- Glitches of 1, 50, 200, and 434 cycles are all ignored. I measured where the cutoff actually is: 434 cycles is rejected and 435 is accepted, because START samples exactly 434 cycles after the line falls and the two synchronizer delays cancel out.
-- A reset in the middle of a byte drops that frame cleanly.
-- A bad stop bit running straight into the next start bit. Low into low isn't an edge, so nothing is received.
-
-The last two taught me something about UARTs in general. After a reset or lost sync, any 1 to 0 inside later data looks like a start bit, so the receiver can lock onto the wrong edge and swallow the next real byte. That's just how a UART behaves, not a bug, but it changed how I wrote those tests. A possible upgrade later is 16x oversampling with a 3-sample majority vote.
-
-Around that:
-
-- **CI.** GitHub Actions runs lint (Verilator `-Wall` and Verible) and the full cocotb suite on every push. Green since November 3.
-- **Toolchain.** The open-source flow (Verilator, Yosys, SymbiYosys, Verible) runs in WSL2, and Vivado 2026.1 runs natively on Windows for synthesis. The build and programming scripts are ready for the first board build.
-- **UART transmitter.** The spec is done: a start pulse and `busy` handshake, a shift register, and `tx` driven straight from a flip-flop, since a glitch on `tx` would look like a start bit to the receiver on the other end.
-- **Quantum side.** I'm writing the 8-ball circuit in Qiskit now. My IBM Quantum account is set up and three backends (ibm_fez, ibm_kingston, ibm_marrakesh) are reachable. It runs on Aer first, then on real hardware through `SamplerV2`.
-
-## What I'm working towards
-
-1. **Working 8-ball on the board** (current). UART transmitter, the 8-ball state machine, a 7-segment driver, and the host script that sends quantum bits down to the board.
-2. **Processing core.** Health tests, debiaser, and a serial Toeplitz extractor, with reference models, assertions, and random backpressure.
-3. **Clock domain crossing and the second source.** MMCM, async FIFO, reset synchronizers, the ring oscillator, the arbiter, and formal proofs on the FIFO and arbiter.
-4. **CSR block and UVM.** The AXI4-Lite register block, a register map, one UVM environment, and coverage closure.
-5. **Performance and the ASIC flow.** A pipelined Toeplitz extractor, area against throughput, a Vivado timing closure report, and an OpenLane run on SKY130.
-6. **Results.** NIST SP 800-90B min-entropy estimates on the raw bits from both sources, NIST STS or dieharder on the extractor output, and a side by side of quantum against ring oscillator.
+This is a demo of testing and gating, not a secure key generator. The bits come from a PC over an unprotected cable, so whoever controls the PC controls the key. The recorded bits are saved in the project repo, so the keys aren't secret. And that the bits are quantum rests on trusting IBM's hardware.
 
 I'll keep this page updated as blocks land.

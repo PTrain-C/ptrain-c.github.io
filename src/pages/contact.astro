@@ -2,9 +2,6 @@
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import { contact, site, href } from '../config';
-import { getExperience } from '../lib/content';
-
-const current = (await getExperience()).find((e) => e.data.current);
 // Without JavaScript the form does a normal POST and FormSubmit sends the
 // visitor back here with ?sent=1.
 const plainEndpoint = contact.formEndpoint.replace('/ajax/', '/');
@@ -116,13 +113,10 @@ const mailto = `mailto:${contact.email}?subject=${encodeURIComponent('Hello from
           <dd>USC, Los Angeles</dd>
         </div>
         {
-          current && (
+          site.now && (
             <div>
               <dt>Right now</dt>
-              <dd>
-                {current.data.org}, {current.data.location}
-                {current.data.end && <>, through {current.data.end}</>}
-              </dd>
+              <dd>{site.now}</dd>
             </div>
           )
         }
